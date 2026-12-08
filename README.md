@@ -13,4 +13,3 @@ It implements harmonized scoring, quality control, and meta-analysis strategies 
 
 ## Workflow
 
-![Meta-analysis Flowchart](./meta_analysis_flowchart.png)
