@@ -1,4 +1,4 @@
-# TNBC-Signature-MetaAnalysis
+# Cross-Cohort Benchmarking and Prognostic Modelling Reveal Reproducible Risk Signatures in Triple-Negative Breast Cancer
 
 A comprehensive, cross-platform framework for benchmarking published prognostic gene signatures and discovering robust multi-gene risk models in triple-negative breast cancer using multi-cohort RNA-seq and microarray data.
 
