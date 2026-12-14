@@ -26,7 +26,7 @@ Figure_2/ – Code and data for reproducing the results in Figure panel 2 relate
 
 Figure_3/ – Code and data for reproducing the results in Figure panel 3 related to Meta Analysis.
 
-Figure_4/ – Code and data for reproducing the results in Figure panel 4 related to development and evaluation of MetaSig.
+Figure_4_S8/ – Code and data for reproducing the results in Figure panel 4 related to development and evaluation of MetaSig.
 
 Figure_5/ – Code and data for reproducing the results in Figure panel 5 related to the master regulator analysis and .
 
