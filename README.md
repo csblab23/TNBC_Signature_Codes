@@ -28,7 +28,7 @@ Figure_3/ – Code and data for reproducing the results in Figure panel 3 relate
 
 Figure_4_S8/ – Code and data for reproducing the results in Figure panel 4 related to development and evaluation of MetaSig.
 
-Figure_5/ – Code and data for reproducing the results in Figure panel 5 related to the master regulator analysis and .
+Figure_5/ – Code and data for reproducing the results in Figure panel 5 related to the Upstream Regulatory Architecture of MetaSig.
 
 Figure_6/ – Code and data for reproducing the results in Figure panel 6 related to the Risk-Associated Cell States and Candidate Therapeutics for MetaSig.
 
