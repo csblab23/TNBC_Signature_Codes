@@ -29,3 +29,31 @@ The study uses publicly available transcriptomic and clinical datasets from TCGA
 Due to data access restrictions and file-size considerations, raw expression data and certain processed datasets may not be redistributed through this repository. The corresponding accession numbers and data sources are provided in the manuscript and supplementary materials.
 
 Users should obtain the original datasets from their respective repositories and follow the applicable data-use conditions.
+
+Reproducibility
+
+The repository is organised to allow users to locate the code associated with each manuscript figure and reproduce the corresponding analyses.
+
+## For reproducibility:
+
+Use the specified input datasets and gene lists.
+
+Follow the parameter settings provided in the scripts.
+
+Maintain the specified package versions where available.
+
+Run scripts from the appropriate figure directory.
+
+Ensure that the required input files are available in the paths specified by each script.
+
+Some analyses require substantial computational resources and may take longer depending on the dataset size and hardware.
+
+## Citation
+
+If you use this repository or the associated analyses, please cite the corresponding manuscript:
+
+[Insert manuscript citation once published]
+
+## Contact
+
+For questions regarding the code or analyses, please contact the corresponding authors listed in the manuscript.
