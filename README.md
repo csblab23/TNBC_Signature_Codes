@@ -1,15 +1,31 @@
-# Cross-Cohort Benchmarking and Prognostic Modelling Reveal Reproducible Risk Signatures in Triple-Negative Breast Cancer
+# Cross-Cohort Benchmarking and Prognostic Modelling in Triple-Negative Breast Cancer
 
-A comprehensive, cross-platform framework for benchmarking published prognostic gene signatures and discovering robust multi-gene risk models in triple-negative breast cancer using multi-cohort RNA-seq and microarray data.
+A reproducible computational framework for benchmarking published prognostic gene signatures and identifying robust multi-gene prognostic models in triple-negative breast cancer (TNBC) using independent RNA-seq and microarray cohorts.
 
 ---
 
 ## Overview
 
-This repository provides a reproducible analytical framework for the systematic evaluation of published prognostic gene signatures in triple-negative breast cancer (TNBC) across multiple independent transcriptomic cohorts.
+This repository contains the R/Python scripts and supporting files used for the analyses presented in:
+
+Cross-Cohort Benchmarking and Prognostic Modelling Reveal Reproducible Risk Signatures in Triple-Negative Breast Cancer
+
+The study systematically evaluates published TNBC prognostic gene signatures across multiple independent transcriptomic cohorts and develops reproducible prognostic models through a cross-cohort gene-selection framework.
+
+The repository is organised by figure to facilitate navigation and reproducibility. Each figure folder contains the scripts and, where applicable, supporting files used to generate the corresponding figures in the manuscript and supplementary materials.
 
 It implements harmonized scoring, quality control, and meta-analysis strategies for both RNA-seq and microarray datasets, enabling robust cross-study comparisons. In addition, the pipeline supports the derivation of novel multi-gene prognostic signatures using survival-based feature selection, penalized Cox regression, master regulator inference (ARACNe–VIPER), and single-cell integration (Scissor), facilitating biologically interpretable and clinically relevant risk stratification in TNBC.
 
+## Figure-wise Code
 
-## Workflow
+Each folder corresponds to a figure in the manuscript.
 
+Scripts are named to indicate the corresponding analysis or figure panel wherever possible. Please refer to the individual scripts for input-file requirements, analysis parameters and output locations.
+
+## Data Availability
+
+The study uses publicly available transcriptomic and clinical datasets from TCGA, GEO, METABRIC and other independent TNBC cohorts, along with additional published resources.
+
+Due to data access restrictions and file-size considerations, raw expression data and certain processed datasets may not be redistributed through this repository. The corresponding accession numbers and data sources are provided in the manuscript and supplementary materials.
+
+Users should obtain the original datasets from their respective repositories and follow the applicable data-use conditions.
