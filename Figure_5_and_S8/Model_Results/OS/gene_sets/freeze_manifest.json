@@ -1,0 +1,57 @@
+{
+ "created": "2026-12-14T17:28:08",
+ "folds": [
+  "FUSCC",
+  "GSE58812",
+  "METABRIC",
+  "SCANB",
+  "TCGA"
+ ],
+ "min_folds": 3,
+ "sets": {
+  "DCGS": {
+   "file": "/lustre/manulaya/Signatures_files/Leepakshi_Revisions/DCGS_github_check/OS/gene_sets/DCGS_fixed20.csv",
+   "n_genes": 20,
+   "genes": [
+    "NFE2L3",
+    "SLC52A3",
+    "PVRIG",
+    "IL27RA",
+    "COL6A6",
+    "FAM117A",
+    "CD274",
+    "MICB",
+    "SOCS1",
+    "HIP1R",
+    "LYPLA2",
+    "EGFL6",
+    "LPIN2",
+    "SLC6A1",
+    "SULT2B1",
+    "STC1",
+    "ULK1",
+    "RUNX3",
+    "CYP27A1",
+    "TRIP10"
+   ],
+   "selection_rule": "significant with the same direction in all discovery cohorts"
+  },
+  "DCGS_LS": {
+   "file": "/lustre/manulaya/Signatures_files/Leepakshi_Revisions/DCGS_github_check/OS/gene_sets/DCGS_LS_consensus_ge3of5.csv",
+   "n_genes": 1,
+   "genes": [
+    "STC1"
+   ],
+   "selection_rule": "genes selected in >= 3/5 LOCO folds"
+  },
+  "DCGS_FS": {
+   "file": "/lustre/manulaya/Signatures_files/Leepakshi_Revisions/DCGS_github_check/OS/gene_sets/DCGS_FS_consensus_ge3of5.csv",
+   "n_genes": 2,
+   "genes": [
+    "DCAF4",
+    "LY6H"
+   ],
+   "selection_rule": "union across LOCO folds (no gene met >= 3/5)"
+  }
+ }
+}

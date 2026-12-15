@@ -1,0 +1,106 @@
+endpoint: OS
+seed: 42
+
+# Edit these three paths for your system. Input file names below are relative to them.
+data_dir: /path/to/discovery_data          # folder with the discovery matrices, univariate tables and GMTs
+validation_dir: /path/to/validation_data  # folder with the external cohorts and benchmark score matrices
+out_dir: /path/to/output                  # results go to <out_dir>/OS/
+
+# Keep only genes present in all discovery univariate tables (the universe DCGS was derived on)
+gene_universe_from_univariate: true
+rename_matrix_symbols_to_tables: true  # e.g. matrix "C1orf112" vs table "C1ORF112"
+expected_common_genes: null            # OS tables cover a different universe (count is in the log)
+
+training:
+  metadata: discovery_combined_metadata_all6.csv
+  expression: discovery_combined_expression_commonGenes_scaled.csv   # already z-scored within cohort
+  already_zscored: true
+  scoring_expression: Discovery_combined_expression.csv               # unscaled, for ssGSEA / singscore only
+
+survival:
+  time_candidates: [OS_TIME, OS_MONTHS, OS_time, OS.time, OS_Time]
+  event_candidates: [OS_STATUS, OS_EVENT, OS_status, OS.event, OS_Status]
+  time_divisor: 12.0                   # months -> years
+exclude_cohorts: [GSE21653]            # no overall survival in GSE21653
+
+validation:
+  GSE19615:
+    unscaled_expr: GSE19615_log2_commonGenes.csv     # z-scored within cohort for the models
+    scoring_expr: GSE19615_expression_mat.csv        # unscaled, ssGSEA / singscore
+    meta: GSE19615_metadata_28TNBCs_clean.tsv
+    sep: "\t"
+    pid: PATIENT_ID
+    efs_time: EFS_TIME
+    efs_event: EFS_STATUS
+    efs_months: true
+    has_os: false
+  JBordet:
+    unscaled_expr: JBordet_voom_normalised_commonGenes.csv
+    scoring_expr: JBordet_expression_mat.csv
+    meta: jules_bordet_clinical_data_clean.tsv
+    sep: "\t"
+    pid: PATIENT_ID
+    efs_time: EFS_TIME
+    efs_event: EFS_STATUS
+    efs_months: false
+    has_os: true
+    os_time: OS_years
+    os_event: OS-event
+    os_months: false
+
+selection:
+  p_cut: 0.05                          # on the maxstat-dichotomised univariate Cox p-values
+  univariate_pattern: "Univariate_*_genes_{endpoint}_{cohort}.csv"
+  dcgs_k_fixed: all                    # significant, same direction, in all discovery cohorts
+  expect_dcgs: null                    # size check off for OS
+  on_mismatch: stop                    # stop | continue
+  k_var: all                           # inside a LOCO fold: all training cohorts
+  min_cohorts_ls_fs: 3                 # >= 3 of the 4 training cohorts in a fold
+  min_folds: 3                         # >= 3 of the 5 LOCO folds
+
+cv:
+  n_splits: 5                          # folds stratified by cohort x event
+  min_cohort_n: 10
+  min_cohort_events: 3
+
+weights: [none]                        # unweighted fitting only
+
+models:
+  coxph_penalizers: [0.01, 0.05, 0.1, 0.5, 1.0]
+  optuna_trials: 30
+  ens_full: 5                          # DeepSurv networks (seeds) averaged in the final model
+
+nested:
+  optuna_trials: 20
+  ens_full: 3
+
+bootstrap:
+  n_boot: 1000                         # our models
+  n_boot_benchmark: 300                # published scores
+  n_boot_published_refit: 300          # CoxPH / DeepSurv refits of the published signatures
+  seed: 2026
+
+published_gene_sets:                   # CoxPH + DeepSurv refitted on each published signature (up + down genes)
+  enabled: true
+  up_gmt: upregulated_gmt_file_62.gmt
+  down_gmt: downregulated_gmt_file_62.gmt
+  exclude_signatures: [genes13, genes14]
+
+benchmarks:                            # published score matrices, used as given (higher = higher risk)
+  exclude_signatures: [genes13, genes14]
+  published:
+    ssGSEA:
+      training: ssgsea_62sigs/combined_ssgsea_62sig_scaled.csv
+      validation:
+        GSE19615: ssgsea_62sigs/GSE19615_ssgsea_62sigs_scaled.csv
+        JBordet: ssgsea_62sigs/JBordet_ssgsea_62sigs_scaled.csv
+    SingScore:
+      training: singscore_62sigs/combined_singscore_62sig_scaled.csv
+      validation:
+        GSE19615: singscore_62sigs/GSE19615_singscore_62sigs_scaled.csv
+        JBordet: singscore_62sigs/JBordet_singscore_62sigs_scaled.csv
+    RiskScore:
+      training: combined_riskscore_scaled_38sig.csv
+      validation:
+        GSE19615: GSE19615_riskscore_38sigs_scaled.csv
+        JBordet: JBordet_riskscore_38sigs_scaled.csv

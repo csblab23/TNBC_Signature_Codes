@@ -1,0 +1,22 @@
+# Before publishing, pin the versions used for the paper:
+#   conda activate <your env>; conda env export --from-history > environment.yml
+# (then rename the env below to metasig). Each fitted model also records its versions in model.json.
+name: metasig
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.10
+  - numpy
+  - pandas
+  - scipy
+  - scikit-learn
+  - scikit-survival
+  - lifelines
+  - optuna
+  - joblib
+  - pyyaml
+  - r-base
+  - bioconductor-gsva
+  - bioconductor-singscore
+  - bioconductor-gseabase

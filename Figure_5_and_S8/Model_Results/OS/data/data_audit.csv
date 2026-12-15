@@ -1,0 +1,7 @@
+cohort,split,n_expr,n_clinical,genes_absent_from_cohort,events,median_followup_y
+FUSCC,Discovery,258,258,0,30,5.6416666666666675
+GSE58812,Discovery,107,107,0,29,5.551912568306008
+METABRIC,Discovery,319,319,0,168,7.911111110833333
+SCANB,Discovery,326,326,0,103,8.202185792349725
+TCGA,Discovery,152,152,0,25,2.5733333333333333
+JBordet,External,91,91,100,21,7.52054794520548
