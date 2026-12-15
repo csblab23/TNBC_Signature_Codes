@@ -20,19 +20,19 @@ It implements harmonized scoring, quality control, and meta-analysis strategies 
 
 Each folder corresponds to a figure in the manuscript.
 
-Figure_2/ – Code and data for reproducing the results in Figure panel 2 related to the basic description of 62 published signatures.
+*Figure_2/* – Code and data for reproducing the results in Figure panel 2 related to the basic description of 62 published signatures.
 
-Figure_3/ – Code and data for reproducing the results in Figure panel 3 related to clustering of 62 signatures.
+*Figure_3/* – Code and data for reproducing the results in Figure panel 3 related to clustering of 62 signatures.
 
-Figure_4/ – Code and data for reproducing the results in Figure panel 4 related to Meta Analysis.
+*Figure_4/* – Code and data for reproducing the results in Figure panel 4 related to Meta Analysis.
 
-Figure_5_and_S8/ – Code and data for reproducing the results in Figure panel 5(EFS) and Supplementary Figure S8(OS) related to development and evaluation of MetaSig.
+*Figure_5_and_S8/* – Code and data for reproducing the results in Figure panel 5(EFS) and Supplementary Figure S8(OS) related to development and evaluation of MetaSig.
 
-Figure_6/ – Code and data for reproducing the results in Figure panel 6 related to the Upstream Regulatory Architecture of MetaSig.
+*Figure_6/* – Code and data for reproducing the results in Figure panel 6 related to the Upstream Regulatory Architecture of MetaSig.
 
-Figure_7/ – Code and data for reproducing the results in Figure panel 7 related to the Risk-Associated Cell States and Candidate Therapeutics for MetaSig.
+*Figure_7/* – Code and data for reproducing the results in Figure panel 7 related to the Risk-Associated Cell States and Candidate Therapeutics for MetaSig.
 
-Supplementary_S1 to Supplementary_S20/ – Each of these folders comprise of the respective codes and data for reproducing the corresponding supplementary figure panels of the paper.
+*Supplementary_S1 to Supplementary_S20/* – Each of these folders comprise of the respective codes and data for reproducing the corresponding supplementary figure panels of the paper.
 
 Scripts are named to indicate the corresponding analysis or figure panel wherever possible. Please refer to the individual scripts for input-file requirements, analysis parameters and output locations.
 
