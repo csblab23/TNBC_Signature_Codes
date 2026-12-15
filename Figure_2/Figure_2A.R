@@ -1,354 +1,573 @@
 # =============================================================================
-#              Consensus K-means Clustering of Prognostic Signatures
+#              Overview Heatmap for Published TNBC Signatures
 # =============================================================================
 # Description:
-# This script performs consensus K-means clustering of prognostic
-# signature enrichment scores derived from ssGSEA, SingScore, or
-# RiskScore matrices.
+# This script generates a ComplexHeatmap visualization showing:
 #
-# Workflow:
-#   1. Perform consensus K-means clustering (K = 2–5)
-#   2. Generate consensus clustering diagnostics:
-#        - Cumulative Distribution Function (CDF) plots
-#        - Delta area plots
-#        - Silhouette plots
-#   3. Extract cluster assignments for each signature
-#   4. Visualize clustering structure using PCA
-#
-# Inputs:
-#   - Signature score matrix (signatures × samples)
+#   1. Dataset usage across prognostic signatures
+#   2. Discovery vs validation cohort usage
+#   3. Number of genes per signature
+#   4. Survival endpoint categories
 #
 # Outputs:
-#   - Consensus clustering results
-#   - Cluster assignment tables
-#   - CDF and Delta area plots
-#   - Silhouette plots
-#   - PCA visualizations of consensus clusters
+#   - Heatmap PNG
+#   - Combined legend PNG
+#   - Ordered signature list
 #
 # Manuscript:
-#   - Figure 2A
+#   - Figure 1A
 #
 # =============================================================================
+
 
 # ----------------------------- Load Libraries ------------------------------ #
 
-library(GEOquery)
-library(limma)
-library(tidyverse)
-library(readr)
 library(readxl)
-library(data.table)
 library(dplyr)
-library(edgeR)
-library(ggfortify)
-library(sva)
-library(factoextra)
-library(ggforce)
-library(ConsensusClusterPlus)
-library(cluster)
-
-set.seed(12345678.9)
-setwd("~/SIGNATURE_SCRIPTS_GITHUB/Supplementary_Figure_4")
-
-cluster_colors <- c("tan4","darkkhaki","pink3","cadetblue3","mediumpurple")
+library(tidyr)
+library(stringr)
+library(purrr)
+library(tibble)
+library(ComplexHeatmap)
+library(circlize)
+library(grid)
 
 
 # =============================================================================
 #                              Load Input Data
 # =============================================================================
 
-# Name of dataframe (used in output filenames)
-Dataframe <- "Combined_discovery"
+signatures <- read_excel(
+  "FINAL_SIGNATURES_TABLES.xlsx"
+) %>%
+  mutate(
+    Prognostic_ID = as.character(Prognostic_ID)
+  )
 
-# read the score matrix 
-us_mat <- read_csv('combined_ssgsea_62sig_scaled.csv')
-us_mat <- tibble::column_to_rownames(us_mat,"...1")
 
 # =============================================================================
-#                             Consesnus Kmean Clustering
+#                    Define Survival Endpoint Categories
 # =============================================================================
 
-## tutorial referenced
-## https://github.com/hamidghaedi/Unsupervised_Clustering_for_Gene_Expression_data
+signatures <- signatures %>%
+  mutate(
+    
+    has_OS = grepl(
+      "\\bOS\\b",
+      Survival_info_developed
+    ),
+    
+    has_other = grepl(
+      "\\b(DFS|RFS|DMFS|PFS|MFS|DFI|EFS|PFI)\\b",
+      Survival_info_developed
+    ),
+    
+    Survival_Group = case_when(
+      has_OS & has_other ~ "OS, EFS",
+      has_OS & !has_other ~ "OS",
+      !has_OS ~ "EFS"
+    )
+  ) %>%
+  dplyr::select(
+    -has_OS,
+    -has_other
+  )
 
-matrix <- t(us_mat)
-consensus_mat <- matrix
 
-km_consensus_clusters = ConsensusClusterPlus(
-  t(consensus_mat),
-  maxK=5,
-  reps=100,
-  pItem=0.8,
-  pFeature=1,
-  title="Kmeans_Consensus/",
-  clusterAlg="km",
-  distance="euclidean",
-  seed=12345678.9,
-  plot="png"
+# =============================================================================
+#                        Compute Gene Counts per Signature
+# =============================================================================
+
+gene_counts <- signatures %>%
+  transmute(
+    Signature = Prognostic_ID,
+    Gene_Count = sapply(
+      strsplit(Gene_names, ",\\s*"),
+      length
+    )
+  )
+
+gene_count_vec <- gene_counts$Gene_Count
+names(gene_count_vec) <- gene_counts$Signature
+
+
+# =============================================================================
+#                          Define Allowed Datasets
+# =============================================================================
+
+allowed_Dataset_info_bulk <- c(
+  "TCGA",
+  "FUSCC",
+  "METABRIC",
+  "GSE58812",
+  "GSE103091",
+  "GSE21653",
+  "SCANB",
+  "GSE81540",
+  "SRR8518252",
+  "SRP157974",
+  "GSE96058"
 )
 
-#  Extract CDF data
-cdf_list <- lapply(2:5, function(K) {
+
+# =============================================================================
+#                       Helper Functions
+# =============================================================================
+
+# ---------------------- Standardize Dataset Names -------------------------- #
+
+standardize_dataset_names <- function(x) {
   
-  cm <- km_consensus_clusters[[K]]$consensusMatrix
+  x <- gsub(
+    "SRP157974|SRR8518252",
+    "FUSCC",
+    x
+  )
   
-  # take upper triangle (avoid duplicates)
-  vals <- cm[upper.tri(cm)]
+  x <- gsub(
+    "GSE103091",
+    "GSE58812",
+    x
+  )
   
-  # compute CDF
-  ecdf_fun <- ecdf(vals)
+  x <- gsub(
+    "GSE81540|GSE96058",
+    "SCANB",
+    x
+  )
   
-  x <- seq(0, 1, length.out = 100)
-  y <- ecdf_fun(x)
+  return(x)
+}
+
+
+# -------------------- Extract Allowed/Other Datasets ---------------------- #
+
+extract_allowed_or_other <- function(
+    text,
+    allowed
+) {
   
-  data.frame(
-    ConsensusIndex = x,
-    CDF = y,
-    K = paste0("K=", K)
+  text <- gsub("[()]", "", text)
+  
+  parts <- unlist(
+    strsplit(text, "[, ]+")
+  )
+  
+  parts <- trimws(parts)
+  
+  parts <- parts[parts != ""]
+  
+  allowed_found <- parts[
+    toupper(parts) %in% toupper(allowed)
+  ]
+  
+  other_found <- parts[
+    !toupper(parts) %in% toupper(allowed)
+  ]
+  
+  if (length(other_found) > 0) {
+    
+    allowed_found <- c(
+      allowed_found,
+      "OTHERS"
+    )
+  }
+  
+  unique(allowed_found)
+}
+
+
+# =============================================================================
+#                         Standardize Dataset Columns
+# =============================================================================
+
+signatures <- signatures %>%
+  mutate(
+    Dataset_info_bulk = standardize_dataset_names(
+      Dataset_info_bulk
+    ),
+    
+    Validation_Dataset = standardize_dataset_names(
+      Validation_Dataset
+    )
+  )
+
+
+# =============================================================================
+#                        Discovery Dataset Matrix
+# =============================================================================
+
+df_discovery <- signatures %>%
+  mutate(
+    Dataset_info_bulk = map(
+      Dataset_info_bulk,
+      extract_allowed_or_other,
+      allowed = allowed_Dataset_info_bulk
+    )
+  ) %>%
+  unnest(Dataset_info_bulk) %>%
+  transmute(
+    Signature = Prognostic_ID,
+    Dataset = Dataset_info_bulk,
+    UsedFor = 1
+  )
+
+
+# =============================================================================
+#                        Validation Dataset Matrix
+# =============================================================================
+
+df_validation <- signatures %>%
+  mutate(
+    Validation_Dataset = map(
+      Validation_Dataset,
+      extract_allowed_or_other,
+      allowed = allowed_Dataset_info_bulk
+    )
+  ) %>%
+  unnest(Validation_Dataset) %>%
+  transmute(
+    Signature = Prognostic_ID,
+    Dataset = Validation_Dataset,
+    UsedFor = 2
+  )
+
+
+# =============================================================================
+#                     Combine Discovery + Validation Usage
+# =============================================================================
+
+combined_usage <- bind_rows(
+  df_discovery,
+  df_validation
+) %>%
+  group_by(
+    Signature,
+    Dataset
+  ) %>%
+  summarise(
+    UsedFor = sum(UsedFor),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    UsedFor = case_when(
+      UsedFor == 3 ~ 3,
+      UsedFor == 2 ~ 2,
+      UsedFor == 1 ~ 1,
+      TRUE ~ 0
+    )
+  )
+
+
+# =============================================================================
+#                            Dataset Display Order
+# =============================================================================
+
+dataset_order <- c(
+  "TCGA",
+  "FUSCC",
+  "SCANB",
+  "METABRIC",
+  "GSE58812",
+  "GSE21653",
+  "OTHERS"
+)
+
+
+# =============================================================================
+#                          Build Usage Matrix
+# =============================================================================
+
+usage_mat <- expand_grid(
+  Signature = signatures$Prognostic_ID,
+  Dataset = dataset_order
+) %>%
+  left_join(
+    combined_usage,
+    by = c("Signature", "Dataset")
+  ) %>%
+  replace_na(
+    list(UsedFor = 0)
+  ) %>%
+  pivot_wider(
+    names_from = Dataset,
+    values_from = UsedFor
+  ) %>%
+  column_to_rownames("Signature") %>%
+  as.matrix()
+
+
+# =============================================================================
+#                             Define Colors
+# =============================================================================
+
+usage_cols <- c(
+  "0" = "ivory1",
+  "1" = "chocolate4",
+  "2" = "rosybrown",
+  "3" = "khaki3"
+)
+
+surv_colors <- c(
+  "OS" = "pink",
+  "EFS" = "#B07AA1",
+  "OS, EFS" = "#76B7B2"
+)
+
+
+# =============================================================================
+#                      Order Signatures by Gene Count
+# =============================================================================
+
+sig_order <- names(
+  sort(
+    gene_count_vec,
+    decreasing = TRUE
+  )
+)
+
+sig_order <- sig_order[
+  sig_order %in% rownames(usage_mat)
+]
+
+usage_mat <- usage_mat[
+  sig_order,
+  ,
+  drop = FALSE
+]
+
+
+# =============================================================================
+#                         Create Survival Annotation
+# =============================================================================
+
+survival_vector <- signatures$Survival_Group
+
+names(survival_vector) <- signatures$Prognostic_ID
+
+survival_vector <- survival_vector[
+  rownames(usage_mat)
+]
+
+
+# =============================================================================
+#                           Final Matrix Formatting
+# =============================================================================
+
+usage_mat <- t(usage_mat)
+
+rownames(usage_mat)[
+  rownames(usage_mat) == "SCANB"
+] <- "SCAN-B"
+
+
+# =============================================================================
+#                             Create Heatmap
+# =============================================================================
+
+# Top annotation (gene count only)
+top_anno <- HeatmapAnnotation(
+  
+  `No. of genes` = anno_barplot(
+    
+    gene_count_vec[colnames(usage_mat)],
+    
+    gp = gpar(fill = "slategray2"),
+    
+    border = FALSE,
+    
+    add_numbers = TRUE,
+    
+    numbers_rot = 0,
+    
+    numbers_gp = gpar(
+      fontsize = 8,
+      fontface = "bold",
+      col = "black"
+    ),
+    
+    axis_param = list(
+      gp = gpar(
+        col = "white",
+        lwd = 1.2
+      )
+    ),
+    
+    height = unit(3, "cm")
+  ),
+  
+  show_annotation_name = FALSE
+)
+
+
+bottom_anno <- HeatmapAnnotation(
+  
+  Survival = survival_vector[
+    colnames(usage_mat)
+  ],
+  
+  col = list(
+    Survival = surv_colors
+  ),
+  
+  simple_anno_size = unit(8, "mm"),
+  
+  annotation_name_gp = gpar(
+    fontsize = 12
+  ),
+  
+  border = TRUE,
+  
+  show_legend = FALSE
+)
+
+# heatmap
+ht <- Heatmap(
+  usage_mat,
+  name = "Usage",
+  col = usage_cols,
+  cluster_rows = FALSE,
+  cluster_columns = FALSE,
+  rect_gp = gpar(
+    col = "white",
+    lwd = 0.6
+  ),
+  show_column_names = TRUE,
+  show_row_names = TRUE,
+  row_names_gp = gpar(
+    fontsize = 12
+  ),
+  column_names_gp = gpar(
+    fontsize = 8
+  ),
+  column_names_rot = 90,
+  show_heatmap_legend = FALSE,
+  top_annotation = top_anno,
+  bottom_annotation = bottom_anno,
+  gap = unit(5, "mm")
+)
+
+
+# Save Heatmap
+png(
+  "Figure_1A.png",
+  width = 2800,
+  height = 1600,
+  res = 300,
+  bg = "transparent",
+  type = "cairo"
+)
+
+grid.newpage()
+
+draw(ht)
+
+decorate_heatmap_body("Usage", {
+  
+  grid.rect(
+    gp = gpar(
+      col = "black",
+      fill = NA,
+      lwd = 2
+    )
   )
 })
 
-cdf_df <- dplyr::bind_rows(cdf_list)
+dev.off()
 
-# CDF Plot 
-
-p_cdf <- ggplot(cdf_df, aes(x = ConsensusIndex, y = CDF, color = K)) +
+# Create Legends
+lgd_survival <- Legend(
   
-  geom_line(size = 1.5) +
+  at = names(surv_colors),
   
-  scale_color_manual(values = cluster_colors[2:5]) +
+  labels = names(surv_colors),
   
-  labs(
-    # title = "Consensus Clustering CDF",
-    x = "Consensus Index",
-    y = "CDF",
-    color = "Cluster"
-  ) +
+  title = "Survival Endpoint",
   
-  theme_classic(base_size = 20) +
+  type = "grid",
   
-  theme(
-    plot.title = element_text(hjust = 0.5, face = "bold", size = 26),
-    axis.title = element_text(face = "bold", size = 22),
-    axis.text = element_text(size = 18, color = "black"),
-    legend.title = element_text(face = "bold", size = 14),
-    legend.text = element_text(size = 12),
-    legend.position = "bottom",
-    axis.line = element_line(linewidth = 1),
-    axis.ticks = element_line(linewidth = 1)
-  )
-
-# Delta Area Calculation
-
-area_df <- cdf_df %>%
-  group_by(K) %>%
-  arrange(ConsensusIndex) %>%
-  summarise(area = sum(diff(ConsensusIndex) * (CDF[-1] + CDF[-length(CDF)]) / 2))
-
-# Compute delta
-area_df <- area_df %>%
-  arrange(K) %>%
-  mutate(
-    delta = c(area[1], diff(area))   
-  )
-
-#  Delta Area Plot
-
-p_delta <- ggplot(area_df, aes(x = K, y = delta, group = 1)) +
+  legend_gp = gpar(
+    fill = surv_colors,
+    col = "black"
+  ),
   
-  geom_line(color = "black", linewidth = 1.2) +
+  direction = "horizontal",
   
-  geom_point(
-    aes(color = K),
-    size = 5
-  ) +
+  nrow = 1,
   
-  scale_color_manual(values = cluster_colors[2:5]) +
+  title_position = "topcenter",
   
-  labs(
-    x = "Number of Clusters (K)",
-    y = "Delta Area"
-  ) +
+  labels_gp = gpar(
+    fontsize = 12
+  ),
   
-  theme_classic(base_size = 20) +
+  title_gp = gpar(
+    fontsize = 14
+  ),
   
-  theme(
-    plot.title = element_text(hjust = 0.5, face = "bold", size = 26),
-    axis.title = element_text(face = "bold", size = 22),
-    axis.text = element_text(size = 18, color = "black"),
-    legend.position = "none",
-    axis.line = element_line(linewidth = 1),
-    axis.ticks = element_line(linewidth = 1)
-  )
-
-# =============================================================================
-#                              Extract Kmeans Cluster Labels
-# =============================================================================
-
-kmeans_cc2_clusters <- km_consensus_clusters[[2]][["consensusClass"]]
-kmeans_cc3_clusters <- km_consensus_clusters[[3]][["consensusClass"]]
-kmeans_cc4_clusters <- km_consensus_clusters[[4]][["consensusClass"]]
-kmeans_cc5_clusters <- km_consensus_clusters[[5]][["consensusClass"]]
-
-sig_names <- names(kmeans_cc2_clusters)
-
-df_clusters_km_consensus <- data.frame(
-  Sig = sig_names,
-  Cluster_2 = kmeans_cc2_clusters,
-  Cluster_3 = kmeans_cc3_clusters,
-  Cluster_4 = kmeans_cc4_clusters,
-  Cluster_5 = kmeans_cc5_clusters
+  gap = unit(4, "mm")
 )
 
-print(df_clusters_km_consensus)
 
-filename <- paste(
-  "Kmeans_Consensus_Clustering_",
-  Dataframe,
-  ".csv",
-  sep=""
+lgd_usage <- Legend(
+  
+  at = c(0, 1, 2, 3),
+  
+  labels = c(
+    "Not used",
+    "Discovery",
+    "Validation",
+    "Discovery + Validation"
+  ),
+  
+  title = "Dataset usage",
+  
+  type = "grid",
+  
+  legend_gp = gpar(
+    fill = usage_cols[c("0", "1", "2", "3")],
+    col = "black"
+  ),
+  
+  direction = "horizontal",
+  
+  nrow = 2,
+  
+  by_row = TRUE,
+  
+  title_position = "topcenter",
+  
+  labels_gp = gpar(
+    fontsize = 12
+  ),
+  
+  title_gp = gpar(
+    fontsize = 14
+  ),
+  
+  gap = unit(2, "mm")
 )
 
-write.csv(df_clusters_km_consensus, filename)
-
-# =============================================================================
-#                              SILHOUETTE PLOTS
-# =============================================================================
-
-plot_list_kmeans <- list()
-
-for (K in 2:5) {
-  
-  clustering_result <- km_consensus_clusters[[K]]
-  
-  cluster_assignments <- clustering_result[[3]]
-  
-  distance_matrix <- as.matrix(1 - clustering_result[[4]])
-  
-  silhouette_values <- silhouette(cluster_assignments, dist = distance_matrix)
-  
-  avg_sil_width <- mean(silhouette_values[, "sil_width"])
-  
-  plot_title <- paste(
-    "Silhouette Plot for K =", K,
-    "\nAvg Silhouette Width =", round(avg_sil_width, 3)
-  )
-  
-  plot_list_kmeans[[K - 1]] <- fviz_silhouette(
-    silhouette_values,
-    palette=cluster_colors,
-    ggtheme=theme_classic(),
-    main=plot_title
-  )
-}
-
-
-sil_kmeans_plot <- grid.arrange(grobs = plot_list_kmeans, ncol = 2, nrow = 2)
-
-# =============================================================================
-#                              PCA PLOTS - KMEANS CONSENSUS
-# =============================================================================
-
-pca <- prcomp(t(us_mat))
-
-pca_data_base <- data.frame(pca$x)
-
-pc1_variance <- round(100 * summary(pca)$importance[2,1],1)
-pc2_variance <- round(100 * summary(pca)$importance[2,2],1)
-
-# cluster_colors <- c("red","dodgerblue1","seagreen","palevioletred1","orange")
-cluster_colors <- c("tan4","darkkhaki","pink3","cadetblue3","mediumpurple")
-
-
-pca_plots_kmeans <- list()
-
-# ---- Loop through K ----
-for (K in 2:5) {
-  
-  cluster_obj <- km_consensus_clusters[[K]]
-  
-  cluster_assignments <- cluster_obj$consensusClass
-  
-  cluster_assignments <- cluster_assignments[rownames(pca_data_base)]
-  
-  pca_data <- pca_data_base
-  pca_data$Cluster <- factor(cluster_assignments)
-  
-  p <- ggplot(pca_data, aes(x = PC1, y = PC2)) +
-    
-    geom_mark_ellipse(
-      aes(fill = Cluster, color = Cluster),
-      expand = unit(1.5,"mm"),
-      alpha = 0.15,
-      linewidth = 1.2,
-      show.legend = FALSE
-    ) +
-    
-    geom_point(
-      aes(color = Cluster),
-      size = 6,
-      stroke = 0.6
-    ) +
-    
-    scale_color_manual(values = cluster_colors) +
-    scale_fill_manual(values = cluster_colors) +
-    
-    labs(
-      title = paste0("Consensus K-means clustering (K = ", K, ")"),
-      x = paste0("PC1 (", pc1_variance, "% variance)"),
-      y = paste0("PC2 (", pc2_variance, "% variance)"),
-      color = "Cluster"
-    ) +
-    
-    theme_classic(base_size = 18) +
-    
-    theme(
-      plot.title = element_text(
-        hjust = 0.5,
-        size = 24
-      ),
-      
-      axis.title = element_text(
-        size = 20
-      ),
-      
-      axis.text = element_text(
-        size = 20,
-        color = "black"
-      ),
-      
-      legend.title = element_text(
-        size = 20
-      ),
-      
-      legend.text = element_text(
-        size = 18
-      ),
-      
-      legend.position = "right",
-      
-      axis.line = element_line(
-        linewidth = 1
-      ),
-      
-      axis.ticks = element_line(
-        linewidth = 0.8
-      )
-    )
-  
-  pca_plots_kmeans[[paste0("K",K)]] <- p
-}
-
-combined_pca <- gridExtra::grid.arrange(
-  grobs = pca_plots_kmeans,
-  nrow = 2
+# Combine and Save Legends
+combined_lgd <- packLegend(
+  lgd_usage,
+  lgd_survival,
+  direction = "horizontal",
+  gap = unit(15, "mm")
 )
 
-ggsave(
-  paste0("Consensus_Kmeans_PCA_",Dataframe,".png"),
-  combined_pca,
-  width = 16,
-  height = 14,
-  dpi = 600
+png(
+  "Figure_1A_legend.png",
+  width = 2000,
+  height = 450,
+  res = 300,
+  bg = "transparent",
+  type = "cairo"
 )
+
+grid.newpage()
+
+draw(combined_lgd)
+
+dev.off()
 
